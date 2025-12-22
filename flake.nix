@@ -20,21 +20,42 @@
     hardware = {
       url = "github:NixOS/nixos-hardware/master";
     };
+
+    # Nixpkgs 26.11 dropped x86_64-darwin; keep Intel Macs on 26.05.
+    nixpkgs-2605.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
+    darwin-2605 = {
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      inputs.nixpkgs.follows = "nixpkgs-2605";
+    };
+    home-manager-2605 = {
+      url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs-2605";
+    };
   };
 
   outputs = { self, nixpkgs, wsl, hardware, ... }:
     let
       lib = nixpkgs.lib;
 
+      pinsFor = system:
+        if system == "x86_64-darwin" then {
+          nixpkgs = self.inputs.nixpkgs-2605;
+          darwin = self.inputs.darwin-2605;
+          home-manager = self.inputs.home-manager-2605;
+        } else {
+          inherit (self.inputs) nixpkgs darwin home-manager;
+        };
+
       mkHost = { system, user, modules }:
         let
           darwin = lib.strings.hasSuffix "darwin" system;
-          systemFunc = if darwin then self.inputs.darwin.lib.darwinSystem else lib.nixosSystem;
+          pins = pinsFor system;
+          systemFunc = if darwin then pins.darwin.lib.darwinSystem else pins.nixpkgs.lib.nixosSystem;
         in
         systemFunc {
           inherit system;
           specialArgs = {
-            inherit self system user;
+            inherit self system user pins;
           };
           modules = modules;
         };
@@ -161,7 +182,12 @@
             ];
           };
         in
-        {
+        lib.optionalAttrs (lib.strings.hasSuffix "darwin" system) {
+          # darwin-rebuild from the same nix-darwin pin the host config uses.
+          # `hms` runs this instead of the registry's `nix-darwin`, which is
+          # unpinned master and no longer ships x86_64-darwin outputs.
+          darwin-rebuild = (pinsFor system).darwin.packages.${system}.darwin-rebuild;
+        } // {
           nvim =
             let
               pkg = cfg.config.home-manager.users.empty.programs.neovim;
