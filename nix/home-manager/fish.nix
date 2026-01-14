@@ -17,9 +17,9 @@
   shellAbbrs = {
     hms =
       if darwin then
-        "sudo -E nix run path:$HOME/.config#darwin-rebuild -- -v -L switch --flake path:$HOME/.config"
+        "sudo -E nix run $HOME/.config#darwin-rebuild -- -v -L switch --flake $HOME/.config"
       else
-        "sudo nixos-rebuild switch -v --flake path:$HOME/.config";
+        "sudo nixos-rebuild switch -v --flake $HOME/.config";
 
     sudov = "sudo -E -s nvim";
 
