@@ -1,6 +1,8 @@
 { darwin }:
 { config, pkgs, lib, ... }:
 {
+  imports = [ ./rex ];
+
   programs.home-manager.enable = true;
 
   # This value determines the Home Manager release that your
@@ -12,6 +14,9 @@
   # the Home Manager release notes for a list of state version
   # changes in each release.
   home.stateVersion = "23.05";
+
+  # Suppress /usr/bin/login's "Last login: ..." banner in new terminal panes.
+  home.file.".hushlogin" = lib.mkIf darwin { text = ""; };
 
   home.packages = with pkgs; [
     git
