@@ -49,7 +49,7 @@
   home.shellAliases = {
     hms =
       if darwin then
-        "sudo -E nix run nix-darwin -- -v -L switch --flake path:$HOME/.config"
+        "sudo -E nix run path:$HOME/.config#darwin-rebuild -- -v -L switch --flake path:$HOME/.config"
       else
         "sudo nixos-rebuild switch -v --flake path:$HOME/.config";
 
