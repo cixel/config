@@ -29,6 +29,33 @@
 
       # https://github.com/NixOS/nixpkgs/issues/154163#issuecomment-1350599022
       makeModulesClosure = x: prev.makeModulesClosure (x // { allowMissing = true; });
+
+      # TEMPORARY: jj-musubi isn't in nixpkgs yet. Falls through to upstream
+      # automatically once https://github.com/NixOS/nixpkgs/pull/591418 lands.
+      #
+      # Goal after it lands: use the upstream package and delete
+      # nix/pkgs/jj-musubi. The local copy differs from the PR in two ways
+      # that upstream may not pick up (see the header of package.nix):
+      #   - Shell completions. If upstream ships none, either drop them
+      #     (accept no completions) or wrap upstream here, e.g. with
+      #     overrideAttrs adding installShellFiles + the same postInstall.
+      #   - mainProgram = "musubi". If upstream keeps "jj-musubi", the wrapper
+      #     must fix it too: nix/home-manager/musubi.nix uses lib.getExe, so a
+      #     wrong mainProgram points the launchd agent / systemd unit at a
+      #     binary that doesn't exist.
+      # The `or` fallback makes the switch happen silently on `nix flake
+      # update`, so losing either change won't be flagged. Check both then.
+      #
+      # Intel Macs (nixpkgs 26.05, rustc too old to build musubi) get
+      # upstream's prebuilt binary instead; see pkgs/jj-musubi/binary.nix.
+      # 26.05 won't gain jj-musubi, so the `or` keeps them on it after the
+      # PR lands. Decide then whether to keep, drop or replace it.
+      jj-musubi = prev.jj-musubi or (
+        if final.stdenv.hostPlatform.system == "x86_64-darwin" then
+          final.callPackage ./pkgs/jj-musubi/binary.nix { }
+        else
+          final.callPackage ./pkgs/jj-musubi/package.nix { }
+      );
     })
   ];
 }

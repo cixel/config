@@ -14,6 +14,13 @@ in
   home-manager.useUserPackages = true;
   home-manager.verbose = true;
   home-manager.backupFileExtension = "bak";
+
+  # jj-musubi daemon at login (launchd agent / systemd user unit); also
+  # installs the `musubi` CLI. See home-manager/musubi.nix.
+  home-manager.sharedModules = [
+    ./home-manager/musubi.nix
+    { services.musubi.enable = true; }
+  ];
   home-manager.users.${user} = import ./home-manager/home.nix {
     inherit darwin;
   };
